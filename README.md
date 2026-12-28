@@ -1,6 +1,6 @@
 # FatecBookStore — modernização
 
-> Modernização educacional do TCC FatecBookstore-Website. O repositório legado é referência de comportamento e domínio; esta base nova não o sobrescreve.
+> Modernização educacional do TCC FatecBookstore-Website, desenvolvido no curso de Análise e Desenvolvimento de Sistemas da FATEC Mogi das Cruzes. Nova base em monólito modular, com backend Java/Spring Boot, frontend Angular e PostgreSQL. O projeto legado permanece como referência de domínio e comportamento, sem ser sobrescrito.
 
 ## Objetivo
 
