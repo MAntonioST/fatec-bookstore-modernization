@@ -1,0 +1,9 @@
+flowchart TB
+    User["Pessoa usuária"] --> UI["Angular SPA<br/>apresentação e estado de tela"]
+    UI -->|"HTTP / JSON"| BFF["BFF<br/>contrato para o frontend"]
+    BFF -->|"RestClient · HTTP / JSON"| API["API Java<br/>controllers HTTP"]
+    API --> APP["Application Services<br/>casos de uso e transações"]
+    APP --> DOM["Domínio<br/>regras e invariantes"]
+    APP --> REPO["Repositories<br/>contratos de persistência"]
+    REPO --> INFRA["Infraestrutura<br/>Spring Data JPA / adaptadores"]
+    INFRA --> DB[("MySQL")]

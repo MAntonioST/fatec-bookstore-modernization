@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: bookstore-api
+server:
+  port: ${BOOKSTORE_API_PORT:8081}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
