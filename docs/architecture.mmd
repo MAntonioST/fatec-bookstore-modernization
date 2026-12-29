@@ -1,9 +1,27 @@
 flowchart TB
-    User["Pessoa usuária"] --> UI["Angular SPA<br/>apresentação e estado de tela"]
-    UI -->|"HTTP / JSON"| BFF["BFF<br/>contrato para o frontend"]
-    BFF -->|"RestClient · HTTP / JSON"| API["API Java<br/>controllers HTTP"]
-    API --> APP["Application Services<br/>casos de uso e transações"]
-    APP --> DOM["Domínio<br/>regras e invariantes"]
-    APP --> REPO["Repositories<br/>contratos de persistência"]
-    REPO --> INFRA["Infraestrutura<br/>Spring Data JPA / adaptadores"]
-    INFRA --> DB[("MySQL")]
+  subgraph Modernization["MODERNIZAÇÃO · IMPLEMENTADO E PRÓXIMO ALVO"]
+    direction TB
+    Angular["Angular SPA<br/>PLANEJADO"]
+    Bff["BFF Java<br/>módulo existe; integração PLANEJADA"]
+    RestApi["Endpoint REST de catálogo<br/>PLANEJADO"]
+    UseCase["Caso de uso ListBookCatalog<br/>IMPLEMENTADO"]
+    ReadPort["Porta BookCatalogReader<br/>IMPLEMENTADA · sem adaptador"]
+    DomainModel["Domínio BookCatalogItem<br/>IMPLEMENTADO"]
+    PgAdapter["Adaptador de persistência<br/>PLANEJADO"]
+    Postgres[("PostgreSQL<br/>destino escolhido · ainda não conectado")]
+
+    Angular -.->|"futura chamada HTTP / JSON"| Bff
+    Bff -.->|"futura chamada RestClient"| RestApi
+    RestApi -.->|"futura delegação"| UseCase
+    UseCase -->|"consulta"| ReadPort
+    ReadPort -->|"retorna itens do domínio"| DomainModel
+    ReadPort -.->|"implementação futura"| PgAdapter
+    PgAdapter -.-> Postgres
+  end
+
+  subgraph Legacy["SISTEMA ORIGINAL · REFERÊNCIA HISTÓRICA · NÃO INTEGRADO"]
+    direction LR
+    LegacyApps["Loja + portal administrativo<br/>Java 8 · Spring Boot 1.4.3 · Thymeleaf"]
+    LegacyDB[("MySQL<br/>somente no legado")]
+    LegacyApps --> LegacyDB
+  end
