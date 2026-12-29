@@ -16,8 +16,8 @@
     <description>Modernização educacional do projeto FatecBookStore</description>
 
     <modules>
-        <module>services/bookstore-api</module>
-        <module>services/bookstore-bff</module>
+        <module>backend/bookstore-api</module>
+        <module>backend/bookstore-bff</module>
     </modules>
 
     <properties>
