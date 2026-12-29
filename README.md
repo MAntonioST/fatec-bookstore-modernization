@@ -56,7 +56,7 @@ As versões de Angular/Node/TypeScript seguem a matriz oficial consultada em 28/
 .
 ├── README.md
 ├── pom.xml                       # agregador Maven
-├── services/
+├── backend/
 │   ├── bookstore-api/            # API e regras/casos de uso
 │   └── bookstore-bff/            # BFF HTTP para a SPA
 ├── frontend/
