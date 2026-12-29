@@ -1,128 +1,119 @@
 # FatecBookStore Modern
 
-Modernização incremental do projeto educacional **FatecBookstore-Website**, desenvolvido no curso de Análise e Desenvolvimento de Sistemas da FATEC Mogi das Cruzes. Este repositório apresenta, sem confundir as etapas, o que existia no trabalho original, o que já foi implementado nesta nova base e o que ainda é objetivo futuro.
+Modernização incremental do projeto educacional **FatecBookstore-Website**, desenvolvido no curso de Análise e Desenvolvimento de Sistemas da FATEC Mogi das Cruzes. Este repositório distingue o trabalho original, o que já foi implementado na modernização e o que continua planejado.
 
-> **Estado resumido:** a base Maven tem módulos Java para a API de negócio e o BFF. No catálogo, o modelo de domínio e a aplicação de consulta já existem; ainda não há endpoint REST, integração BFF→API nem frontend Angular. A etapa 03 acrescenta o adaptador JDBC para PostgreSQL e migração Flyway; conexão com instância real ainda não foi validada.
+> **Estado resumido:** catálogo com domínio, aplicação de consulta e adaptador JDBC/Flyway; a etapa 04 acrescenta o endpoint HTTP `GET /api/v1/catalog`, DTOs e teste de integração. O teste desta etapa ainda precisa ser executado no clone local antes do merge. A API ainda não está integrada ao BFF; Angular continua planejado.
 
 ## Como ler este repositório
 
-- **Legado:** sistema original, mantido como referência histórica e de domínio; não é a arquitetura implementada neste repositório.
-- **Implementado:** código que já está presente na modernização, conforme a tabela de estado abaixo.
-- **Planejado:** decisões e componentes-alvo que ainda precisam ser construídos e validados. Diagramas não devem ser lidos como prova de implementação.
+- **Legado:** sistema original, mantido como referência histórica; não é a arquitetura implementada nesta base.
+- **Implementado:** código integrado nas etapas anteriores, conforme as tabelas abaixo.
+- **Incluído no incremento:** código da etapa em revisão, ainda sujeito à compilação e aos testes locais.
+- **Planejado:** componentes ou integrações que ainda não foram construídos.
 
 ## Evolução: legado e modernização
 
 | Aspecto | Trabalho original (legado) | Modernização neste repositório |
 |---|---|---|
 | Aplicações | Loja e portal administrativo em aplicações separadas | Monólito modular Maven, com módulos `bookstore-api` e `bookstore-bff` |
-| Interface | Thymeleaf | Angular é a opção planejada; ainda não integrado e sem frontend implementado neste repositório |
-| Backend | Java 8, Spring Boot 1.4.3, Spring MVC | Java 25 e Spring Boot 4.2.0 configurados na base atual |
-| Dados | MySQL no sistema original | Adaptador JDBC e migração PostgreSQL incluídos na etapa 03; a conexão com uma instância real ainda não foi configurada/validada |
-| Organização | Controllers/serviços, DAOs genéricos e Facade centralizadora no legado analisado | Separação por domínio e aplicação, casos de uso e portas; sem camada DAO paralela |
-| Padrões | Facade e Strategy presentes no material original | Strategy será usada quando houver políticas realmente alternativas; não manter a Facade genérica só por tradição |
+| Interface | Thymeleaf | Angular é a opção planejada; ainda não integrado |
+| Backend | Java 8, Spring Boot 1.4.3, Spring MVC | Java 25 e Spring Boot 4.2.0 |
+| Dados | MySQL no sistema original | JDBC e Flyway para PostgreSQL implementados; servidor PostgreSQL real ainda não validado |
+| Organização | Controllers/serviços, DAOs genéricos e Facade centralizadora | Domínio, aplicação, porta de leitura, adaptador JDBC e adapter HTTP; sem DAO redundante |
+| Padrões | Facade e Strategy presentes no material original | Strategy será aplicada onde existirem comportamentos alternativos reais; sem Facade genérica por tradição |
 
-O banco MySQL pertence **somente à descrição do sistema legado**. Não há migração de dados do legado nesta etapa, e nenhum segredo ou dado real deve ser copiado para o repositório modernizado.
+**MySQL pertence somente ao legado.** Não há migração de dados do TCC antigo nem cópia de segredos para a modernização.
 
 ## Arquitetura
 
-O diagrama separa o legado, o estado de implementação atual e o destino planejado. Linhas contínuas indicam elementos implementados; linhas tracejadas indicam integrações ou componentes ainda planejados.
+O diagrama separa o legado, o código já implementado e as integrações ainda planejadas. A etapa 04 inclui o código do endpoint e seu teste, mas a ligação REST ainda aparece como pendente de validação local até os testes passarem.
 
-![Diagrama da evolução da arquitetura: legado, implementação atual e alvo](docs/architecture.svg)
+![Diagrama da evolução da arquitetura](docs/architecture.svg)
 
 - Fonte editável: [`docs/architecture.mmd`](docs/architecture.mmd).
-- **MySQL** aparece exclusivamente na caixa do legado.
-- O adaptador PostgreSQL e a migração Flyway passam a constar como implementados na etapa 03; conexão com instância real ainda não validada. Angular, endpoint REST e integração do BFF seguem planejados.
-- O BFF Java existe como módulo/base de aplicação, mas ainda não está conectado à API.
+- O BFF existe como módulo, mas ainda não chama a API.
+- PostgreSQL é o destino implementado via JDBC/Flyway; a conexão com instância real ainda não foi validada.
+
+### Contrato HTTP incluído nesta etapa
+
+| Item | Contrato |
+|---|---|
+| Método e rota | `GET /api/v1/catalog` |
+| Filtros | `search` e `category` (opcionais) |
+| Paginação | `page` (padrão `0`, mínimo `0`), `size` (padrão `20`, entre `1` e `100`) |
+| Resposta | JSON com `items`, `page`, `pageSize` e `totalElements`; cada livro traz campos explícitos, disponibilidade e categorias |
+| Erros de entrada | HTTP 400 com `ProblemDetail` para parâmetros inválidos |
+
+A etapa não inclui OpenAPI/Swagger, autenticação, escrita de catálogo, integração do BFF nem frontend.
 
 ### Diretrizes arquiteturais
 
-- **Estilo:** monólito modular, não microserviços. Os módulos separados tornam as fronteiras didáticas sem distribuir prematuramente o sistema.
-- **API:** controllers devem cuidar do protocolo HTTP e delegar o trabalho aos casos de uso; ainda não há endpoint de negócio do catálogo.
-- **Aplicação e domínio:** regras e casos de uso não devem depender de detalhes de HTTP ou banco. A porta de leitura do catálogo é implementada pelo adaptador JDBC na etapa 03.
-- **Persistência:** a etapa 03 implementa o adaptador JDBC de leitura e a migração Flyway para PostgreSQL. A porta e o caso de uso permanecem independentes do banco; uma conexão real ainda precisa ser configurada e validada.
-- **BFF:** mantido por decisão didática e para adaptar o contrato consumido pela futura SPA, sem duplicar regras de negócio.
-- **SOLID e padrões:** aplicar de forma pragmática. Abstrações devem proteger fronteiras ou variações reais, não aumentar classes sem necessidade.
-- **Injeção de dependências:** usar composição/DI do Spring; não criar Singleton global.
-- **Dados de pagamento:** checkout e pagamento serão simulados, sem provedor real e sem persistir CVC ou dados reais de cartão.
+- **Estilo:** monólito modular; não dividir em microserviços antes de haver necessidade.
+- **HTTP:** controller converte parâmetros em critérios e delega ao caso de uso; DTOs separam o contrato externo do domínio.
+- **Aplicação e domínio:** não dependem de detalhes HTTP nem JDBC.
+- **Persistência:** porta `BookCatalogReader` implementada pelo adaptador JDBC; migração inicial com Flyway.
+- **BFF:** mantido por decisão didática, sem duplicar regras de negócio.
+- **SOLID e padrões:** usar abstrações para fronteiras ou variações reais, não para aumentar classes sem motivo.
+- **Segurança de pagamento:** checkout futuro simulado; não persistir CVC ou dados reais de cartão.
 
 ## Estado de implementação
 
 | Marco | Estado | O que existe |
 |---|---|---|
-| Base do projeto | Implementado | Projeto Maven multi-módulo; módulos `backend/bookstore-api` e `backend/bookstore-bff`; configuração básica e testes de contexto. |
-| Catálogo — domínio | Implementado | `BookCatalogItem`, modelo imutável com validações básicas e verificação de disponibilidade. |
-| Catálogo — aplicação de consulta | Implementado | `BookCatalogCriteria`, `BookCatalogPage`, caso de uso `ListBookCatalog` e porta de saída `BookCatalogReader`. |
-| Catálogo — API HTTP | Pendente | Não há controller/endpoint REST de negócio nem contrato OpenAPI de catálogo. |
-| Catálogo — persistência | Código incluído nesta etapa; validação local e integração real pendentes | Adaptador JDBC `PostgresBookCatalogReader`, migração Flyway, perfil `postgres` e testes com H2 incluídos. Não há JPA; instância PostgreSQL real ainda não conectada ou validada. |
-| Integração BFF → API | Pendente | O BFF ainda não chama a API; `RestClient` é a opção prevista quando essa integração for implementada. |
-| Frontend Angular | Pendente | Angular 22 é a direção planejada; frontend ainda não criado/integrado nesta base. |
-| Fluxos de compra | Pendente | Carrinho, checkout e pagamento não foram implementados; pagamento futuro será simulado. |
+| Base do projeto | Implementado | Maven multi-módulo: `bookstore-api` e `bookstore-bff`; configuração básica e testes de contexto. |
+| Catálogo — domínio | Implementado | `BookCatalogItem`, modelo imutável com validações e disponibilidade. |
+| Catálogo — aplicação | Implementado | Critérios, paginação, `ListBookCatalog` e porta `BookCatalogReader`. |
+| Catálogo — persistência | Implementado; teste local reportado | Adaptador `PostgresBookCatalogReader`, migração Flyway, perfil `postgres` e testes H2. Etapa 03 passou localmente com 17 testes; PostgreSQL real ainda não validado. |
+| Catálogo — API HTTP | Código incluído na etapa 04; validação pendente | Controller, DTOs, `GET /api/v1/catalog`, validação dos parâmetros e teste com servidor HTTP real em porta aleatória sobre H2. |
+| BFF → API | Pendente | BFF ainda não chama a API; `RestClient` é a opção prevista. |
+| Angular | Pendente | Angular 22 é a direção planejada; aplicação ainda não integrada. |
+| Compra | Pendente | Carrinho, checkout e pagamento ainda não implementados; pagamento futuro será simulado. |
 
-Na validação local reportada para a etapa 2, em **29/12/2026**, `mvn -pl backend/bookstore-api -am test` terminou com **BUILD SUCCESS: 14 testes, 0 falhas, 0 erros e 0 ignorados**. Esse resultado é o da execução informada pelo mantenedor, não uma promessa de que qualquer ambiente terá o mesmo estado sem executar os testes. A validação da etapa 03 deve ser executada após aplicar o incremento; nenhum resultado dela é presumido aqui.
+O resultado de **17 testes aprovados** é o da execução local reportada pelo mantenedor após corrigir a etapa 03; não equivale a teste PostgreSQL real. A etapa 04 ainda não foi validada neste repositório/ambiente: execute os testes após aplicar o pacote.
 
-## Tecnologias: implementadas e planejadas
+## Tecnologias
 
-| Área | Estado atual | Direção planejada |
+| Área | Estado atual | Direção |
 |---|---|---|
-| Java / build | Java 25; Maven 3.9.9 usado no ambiente de validação | Manter Java 25 e build reproduzível |
-| Backend | Spring Boot 4.2.0; módulos API e BFF | API REST e BFF integrados |
-| Persistência | Adaptador JDBC, perfil `postgres` e migração Flyway incluídos na etapa 03; testes com H2. Instância PostgreSQL real ainda não validada. | PostgreSQL como banco de execução, configurado por variáveis de ambiente |
-| Frontend | Ainda ausente | Angular 22 / TypeScript |
-| Testes | Domínio, aplicação e contexto; etapa 03 adiciona testes do adaptador JDBC com H2 em modo PostgreSQL | Validar também contra PostgreSQL real e adicionar testes de API/jornada conforme os fluxos surgirem |
-| Observabilidade | Actuator incluído na base Java | Expandir métricas/tracing quando houver necessidade operacional concreta |
+| Java e build | Java 25; Maven 3.9.9 no ambiente local informado | Preservar Java 25 e build reproduzível |
+| Backend | Spring Boot 4.2.0 | Evoluir API e integrar BFF |
+| Persistência | JDBC, PostgreSQL runtime, Flyway; testes com H2 | Validar migração/conexão em PostgreSQL real |
+| Frontend | Ausente | Angular 22 / TypeScript |
+| Testes | Domínio, aplicação, persistência H2 e contexto; etapa 04 adiciona teste HTTP | Validar execução da etapa 04 e, depois, a integração real PostgreSQL |
 
-As tecnologias planejadas podem mudar por compatibilidade e suporte quando a implementação de cada etapa começar. A presença na coluna de destino não significa que já estejam instaladas ou em execução.
-
-## Estrutura atual relevante
+## Estrutura relevante
 
 ```text
-.
-├── README.md
-├── LICENSE
-├── pom.xml
-├── backend/
-│   ├── bookstore-api/
-│   │   └── src/
-│   │       ├── main/java/.../catalog/
-│   │       │   ├── domain/
-│   │       │   ├── application/
-│   │       │   └── adapter/out/persistence/
-│   │       └── main/resources/db/migration/  # Flyway
-│   └── bookstore-bff/
-└── docs/
-    ├── architecture.mmd
-    └── architecture.svg
+backend/bookstore-api/src/main/java/br/com/fatecbookstore/api/catalog/
+├── adapter/
+│   ├── in/web/                 # endpoint REST e DTOs
+│   └── out/persistence/        # leitor JDBC PostgreSQL
+├── application/                # critérios e caso de uso
+└── domain/                     # modelo do catálogo
 ```
 
-A árvore mostra os principais elementos existentes, não uma lista completa de arquivos. A separação de pacotes pode evoluir conforme os adaptadores e endpoints forem adicionados.
+## Validar
 
-## Validar o que está implementado
-
-Com JDK 25 e Maven disponíveis, execute na raiz:
+Com JDK 25 e Maven:
 
 ```bash
 mvn -pl backend/bookstore-api -am test
 ```
 
-Esse comando executa os testes existentes e os novos testes do adaptador com H2 em modo PostgreSQL. Ele **não** comprova compatibilidade com uma instância PostgreSQL real nem valida automaticamente a migração Flyway nesse servidor; também não testa endpoint REST, BFF integrado ou frontend Angular.
+A etapa 03 passou com 17 testes na execução local informada. A etapa 04 deve acrescentar um teste HTTP do endpoint; o comando acima não valida uma instância PostgreSQL real, integração BFF nem frontend.
 
 ## Próximos incrementos
 
-1. Configurar e validar o adaptador/migração contra uma instância PostgreSQL local, sem versionar credenciais.
-2. Expor a consulta do catálogo por API REST, com validação, contrato de resposta e erros consistentes.
-3. Integrar o BFF à API e fornecer o contrato que a SPA consumirá.
-4. Criar o frontend Angular e validar o fluxo vertical do catálogo.
-5. Evoluir para carrinho e checkout simulados, revisando invariantes, estoque, segurança e testes.
+1. Validar a etapa 04 localmente e atualizar o estado desta documentação após o resultado.
+2. Validar migração e consultas em uma instância PostgreSQL real, sem versionar credenciais.
+3. Integrar o BFF à API com `RestClient`.
+4. Criar o frontend Angular e testar o fluxo vertical do catálogo.
+5. Evoluir para carrinho e checkout simulados, com testes de invariantes e segurança.
 
-Cada incremento deve atualizar este README e o diagrama, declarar o que passou a existir e o que continua pendente, e ser validado antes de merge.
+Cada avanço atualiza README e diagrama, distinguindo código incluído, validado e ainda planejado.
 
-## Segurança e dados
+## Segurança e licença
 
-- Não versionar senhas, tokens, chaves, dumps reais ou arquivos `.env`.
-- Usar variáveis de ambiente para configurações locais e exemplos com valores fictícios.
-- O legado permanece como referência separada; não transportar dados pessoais, credenciais ou recursos sem verificar direitos e necessidade.
-- Não guardar CVC nem dados reais de cartão; o pagamento da modernização será demonstrativo/simulado.
-
-## Licença
-
-O código original da modernização que os mantenedores têm direito de licenciar é distribuído sob a licença **MIT**, conforme o arquivo [`LICENSE`](LICENSE). Essa concessão **não relicencia automaticamente** o sistema legado, conteúdo didático, marcas, imagens, dependências ou outros materiais de terceiros; cada item mantém seus próprios direitos e termos.
+- Não versionar senhas, tokens, chaves, dumps reais ou `.env`.
+- Usar variáveis de ambiente e exemplos com valores fictícios.
+- A licença MIT se aplica somente ao código da modernização que os mantenedores têm direito de licenciar. Não relicencia automaticamente o legado, materiais didáticos, marcas, imagens ou dependências de terceiros.
