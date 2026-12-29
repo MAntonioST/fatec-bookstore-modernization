@@ -2,7 +2,7 @@
 
 Modernização incremental do projeto educacional **FatecBookstore-Website**, desenvolvido no curso de Análise e Desenvolvimento de Sistemas da FATEC Mogi das Cruzes. Este repositório apresenta, sem confundir as etapas, o que existia no trabalho original, o que já foi implementado nesta nova base e o que ainda é objetivo futuro.
 
-> **Estado resumido:** a base Maven tem módulos Java para a API de negócio e o BFF. No catálogo, o modelo de domínio e a aplicação de consulta já existem; ainda não há endpoint REST de catálogo, adaptador de persistência, banco conectado nem frontend Angular integrado.
+> **Estado resumido:** a base Maven tem módulos Java para a API de negócio e o BFF. No catálogo, o modelo de domínio e a aplicação de consulta já existem; ainda não há endpoint REST, integração BFF→API nem frontend Angular. A etapa 03 acrescenta o adaptador JDBC para PostgreSQL e migração Flyway; conexão com instância real ainda não foi validada.
 
 ## Como ler este repositório
 
@@ -17,7 +17,7 @@ Modernização incremental do projeto educacional **FatecBookstore-Website**, de
 | Aplicações | Loja e portal administrativo em aplicações separadas | Monólito modular Maven, com módulos `bookstore-api` e `bookstore-bff` |
 | Interface | Thymeleaf | Angular é a opção planejada; ainda não integrado e sem frontend implementado neste repositório |
 | Backend | Java 8, Spring Boot 1.4.3, Spring MVC | Java 25 e Spring Boot 4.2.0 configurados na base atual |
-| Dados | MySQL no sistema original | PostgreSQL é o destino escolhido para a modernização; ainda não configurado nem conectado |
+| Dados | MySQL no sistema original | Adaptador JDBC e migração PostgreSQL incluídos na etapa 03; a conexão com uma instância real ainda não foi configurada/validada |
 | Organização | Controllers/serviços, DAOs genéricos e Facade centralizadora no legado analisado | Separação por domínio e aplicação, casos de uso e portas; sem camada DAO paralela |
 | Padrões | Facade e Strategy presentes no material original | Strategy será usada quando houver políticas realmente alternativas; não manter a Facade genérica só por tradição |
 
@@ -31,15 +31,15 @@ O diagrama separa o legado, o estado de implementação atual e o destino planej
 
 - Fonte editável: [`docs/architecture.mmd`](docs/architecture.mmd).
 - **MySQL** aparece exclusivamente na caixa do legado.
-- **PostgreSQL**, Angular, endpoint REST de catálogo e adaptadores de persistência aparecem como alvo, não como funcionalidades disponíveis hoje.
+- O adaptador PostgreSQL e a migração Flyway passam a constar como implementados na etapa 03; conexão com instância real ainda não validada. Angular, endpoint REST e integração do BFF seguem planejados.
 - O BFF Java existe como módulo/base de aplicação, mas ainda não está conectado à API.
 
 ### Diretrizes arquiteturais
 
 - **Estilo:** monólito modular, não microserviços. Os módulos separados tornam as fronteiras didáticas sem distribuir prematuramente o sistema.
 - **API:** controllers devem cuidar do protocolo HTTP e delegar o trabalho aos casos de uso; ainda não há endpoint de negócio do catálogo.
-- **Aplicação e domínio:** regras e casos de uso não devem depender de detalhes de HTTP ou banco. A porta de leitura do catálogo está definida; o adaptador ainda falta.
-- **Persistência:** PostgreSQL é o destino planejado. Repositories/portas e adaptadores devem evitar uma camada DAO redundante.
+- **Aplicação e domínio:** regras e casos de uso não devem depender de detalhes de HTTP ou banco. A porta de leitura do catálogo é implementada pelo adaptador JDBC na etapa 03.
+- **Persistência:** a etapa 03 implementa o adaptador JDBC de leitura e a migração Flyway para PostgreSQL. A porta e o caso de uso permanecem independentes do banco; uma conexão real ainda precisa ser configurada e validada.
 - **BFF:** mantido por decisão didática e para adaptar o contrato consumido pela futura SPA, sem duplicar regras de negócio.
 - **SOLID e padrões:** aplicar de forma pragmática. Abstrações devem proteger fronteiras ou variações reais, não aumentar classes sem necessidade.
 - **Injeção de dependências:** usar composição/DI do Spring; não criar Singleton global.
@@ -53,12 +53,12 @@ O diagrama separa o legado, o estado de implementação atual e o destino planej
 | Catálogo — domínio | Implementado | `BookCatalogItem`, modelo imutável com validações básicas e verificação de disponibilidade. |
 | Catálogo — aplicação de consulta | Implementado | `BookCatalogCriteria`, `BookCatalogPage`, caso de uso `ListBookCatalog` e porta de saída `BookCatalogReader`. |
 | Catálogo — API HTTP | Pendente | Não há controller/endpoint REST de negócio nem contrato OpenAPI de catálogo. |
-| Catálogo — persistência | Pendente | Não há adaptador de banco, migrações Flyway, dependência JPA nem conexão PostgreSQL. |
+| Catálogo — persistência | Código incluído nesta etapa; validação local e integração real pendentes | Adaptador JDBC `PostgresBookCatalogReader`, migração Flyway, perfil `postgres` e testes com H2 incluídos. Não há JPA; instância PostgreSQL real ainda não conectada ou validada. |
 | Integração BFF → API | Pendente | O BFF ainda não chama a API; `RestClient` é a opção prevista quando essa integração for implementada. |
 | Frontend Angular | Pendente | Angular 22 é a direção planejada; frontend ainda não criado/integrado nesta base. |
 | Fluxos de compra | Pendente | Carrinho, checkout e pagamento não foram implementados; pagamento futuro será simulado. |
 
-Na validação local reportada para a etapa 2, em **29/12/2026**, `mvn -pl backend/bookstore-api -am test` terminou com **BUILD SUCCESS: 14 testes, 0 falhas, 0 erros e 0 ignorados**. Esse resultado é o da execução informada pelo mantenedor, não uma promessa de que qualquer ambiente terá o mesmo estado sem executar os testes.
+Na validação local reportada para a etapa 2, em **29/12/2026**, `mvn -pl backend/bookstore-api -am test` terminou com **BUILD SUCCESS: 14 testes, 0 falhas, 0 erros e 0 ignorados**. Esse resultado é o da execução informada pelo mantenedor, não uma promessa de que qualquer ambiente terá o mesmo estado sem executar os testes. A validação da etapa 03 deve ser executada após aplicar o incremento; nenhum resultado dela é presumido aqui.
 
 ## Tecnologias: implementadas e planejadas
 
@@ -66,9 +66,9 @@ Na validação local reportada para a etapa 2, em **29/12/2026**, `mvn -pl backe
 |---|---|---|
 | Java / build | Java 25; Maven 3.9.9 usado no ambiente de validação | Manter Java 25 e build reproduzível |
 | Backend | Spring Boot 4.2.0; módulos API e BFF | API REST e BFF integrados |
-| Persistência | Ainda ausente | PostgreSQL, com migrações versionadas e adaptador separado |
+| Persistência | Adaptador JDBC, perfil `postgres` e migração Flyway incluídos na etapa 03; testes com H2. Instância PostgreSQL real ainda não validada. | PostgreSQL como banco de execução, configurado por variáveis de ambiente |
 | Frontend | Ainda ausente | Angular 22 / TypeScript |
-| Testes | Testes de domínio, aplicação e contexto já presentes | Adicionar testes de integração de persistência/API e testes de jornada conforme os fluxos surgirem |
+| Testes | Domínio, aplicação e contexto; etapa 03 adiciona testes do adaptador JDBC com H2 em modo PostgreSQL | Validar também contra PostgreSQL real e adicionar testes de API/jornada conforme os fluxos surgirem |
 | Observabilidade | Actuator incluído na base Java | Expandir métricas/tracing quando houver necessidade operacional concreta |
 
 As tecnologias planejadas podem mudar por compatibilidade e suporte quando a implementação de cada etapa começar. A presença na coluna de destino não significa que já estejam instaladas ou em execução.
@@ -82,9 +82,12 @@ As tecnologias planejadas podem mudar por compatibilidade e suporte quando a imp
 ├── pom.xml
 ├── backend/
 │   ├── bookstore-api/
-│   │   └── src/main/java/br/com/fatecbookstore/api/catalog/
-│   │       ├── domain/
-│   │       └── application/
+│   │   └── src/
+│   │       ├── main/java/.../catalog/
+│   │       │   ├── domain/
+│   │       │   ├── application/
+│   │       │   └── adapter/out/persistence/
+│   │       └── main/resources/db/migration/  # Flyway
 │   └── bookstore-bff/
 └── docs/
     ├── architecture.mmd
@@ -101,12 +104,12 @@ Com JDK 25 e Maven disponíveis, execute na raiz:
 mvn -pl backend/bookstore-api -am test
 ```
 
-Esse comando valida os módulos necessários à API e os testes existentes. Ele **não** testa uma integração com PostgreSQL, endpoint REST de catálogo, BFF integrado ou frontend Angular, pois esses componentes ainda não estão implementados.
+Esse comando executa os testes existentes e os novos testes do adaptador com H2 em modo PostgreSQL. Ele **não** comprova compatibilidade com uma instância PostgreSQL real nem valida automaticamente a migração Flyway nesse servidor; também não testa endpoint REST, BFF integrado ou frontend Angular.
 
 ## Próximos incrementos
 
-1. Implementar e testar a persistência do catálogo em PostgreSQL, com configuração local segura e migrações versionadas.
-2. Expor a consulta por API REST, com validação, contrato de resposta e erros consistentes.
+1. Configurar e validar o adaptador/migração contra uma instância PostgreSQL local, sem versionar credenciais.
+2. Expor a consulta do catálogo por API REST, com validação, contrato de resposta e erros consistentes.
 3. Integrar o BFF à API e fornecer o contrato que a SPA consumirá.
 4. Criar o frontend Angular e validar o fluxo vertical do catálogo.
 5. Evoluir para carrinho e checkout simulados, revisando invariantes, estoque, segurança e testes.
