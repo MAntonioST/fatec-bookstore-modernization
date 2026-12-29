@@ -1,27 +1,30 @@
 flowchart TB
-  subgraph Modernization["MODERNIZAÇÃO · ESTADO APÓS O INCREMENTO 04"]
+  subgraph Modernization["MODERNIZAÇÃO · INCREMENTO 05 · BFF EM VALIDAÇÃO"]
     direction TB
     Angular["Angular SPA<br/>PLANEJADO"]
-    Bff["BFF Java<br/>módulo existe; integração PLANEJADA"]
-    RestApi["GET /api/v1/catalog<br/>código e teste incluídos na etapa 04<br/>validação local pendente"]
-    UseCase["Caso de uso ListBookCatalog<br/>IMPLEMENTADO"]
-    ReadPort["Porta BookCatalogReader<br/>IMPLEMENTADA"]
-    DomainModel["Domínio BookCatalogItem<br/>IMPLEMENTADO"]
-    PgAdapter["PostgresBookCatalogReader<br/>JDBC · IMPLEMENTADO"]
-    Postgres[("PostgreSQL<br/>perfil postgres + migração Flyway<br/>instância real não validada")]
+    BffWeb["BFF HTTP<br/>GET /bff/v1/catalog<br/>código incluído · testes locais pendentes"]
+    BffApp["Aplicação BFF<br/>ListCatalog · CatalogReader"]
+    RestClient["Adaptador HTTP BFF<br/>Spring RestClient · síncrono"]
+    BusinessApi["API de negócio<br/>GET /api/v1/catalog<br/>integrada e validada na etapa 04"]
+    UseCase["ListBookCatalog<br/>IMPLEMENTADO"]
+    ReadPort["BookCatalogReader<br/>IMPLEMENTADO"]
+    Domain["BookCatalogItem<br/>DOMÍNIO"]
+    Jdbc["PostgresBookCatalogReader<br/>JDBC · IMPLEMENTADO"]
+    Postgres[("PostgreSQL<br/>Flyway · conexão real pendente")]
 
-    Angular -.->|"futura chamada HTTP / JSON"| Bff
-    Bff -.->|"futura chamada RestClient"| RestApi
-    RestApi -.->|"delegação no código · aguarda validação"| UseCase
-    UseCase -->|"consulta"| ReadPort
-    ReadPort -->|"retorna itens do domínio"| DomainModel
-    ReadPort -->|"implementada por"| PgAdapter
-    PgAdapter -.->|"configuração local necessária"| Postgres
+    Angular -->|"HTTP / JSON"| BffWeb
+    BffWeb --> BffApp
+    BffApp --> RestClient
+    RestClient -->|"RestClient · HTTP / JSON"| BusinessApi
+    BusinessApi --> UseCase
+    UseCase --> ReadPort
+    ReadPort --> Domain
+    ReadPort --> Jdbc
+    Jdbc -.-> Postgres
   end
 
-  subgraph Legacy["SISTEMA ORIGINAL · REFERÊNCIA HISTÓRICA · NÃO INTEGRADO"]
-    direction LR
-    LegacyApps["Loja + portal administrativo<br/>Java 8 · Spring Boot 1.4.3 · Thymeleaf"]
-    LegacyDB[("MySQL<br/>somente no legado")]
-    LegacyApps --> LegacyDB
+  subgraph Legacy["SISTEMA ORIGINAL · REFERÊNCIA HISTÓRICA"]
+    LegacyStore["Loja + portal administrativo<br/>Java 8 · Spring Boot 1.4.3 · Thymeleaf"]
+    LegacyDb[("MySQL · legado")]
+    LegacyStore --> LegacyDb
   end
