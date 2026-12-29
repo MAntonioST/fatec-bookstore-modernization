@@ -1,22 +1,22 @@
 flowchart TB
-  subgraph Modernization["MODERNIZAÇÃO · IMPLEMENTADO E PRÓXIMO ALVO"]
+  subgraph Modernization["MODERNIZAÇÃO · IMPLEMENTADO E PRÓXIMOS INCREMENTOS"]
     direction TB
     Angular["Angular SPA<br/>PLANEJADO"]
     Bff["BFF Java<br/>módulo existe; integração PLANEJADA"]
     RestApi["Endpoint REST de catálogo<br/>PLANEJADO"]
     UseCase["Caso de uso ListBookCatalog<br/>IMPLEMENTADO"]
-    ReadPort["Porta BookCatalogReader<br/>IMPLEMENTADA · sem adaptador"]
+    ReadPort["Porta BookCatalogReader<br/>IMPLEMENTADA"]
     DomainModel["Domínio BookCatalogItem<br/>IMPLEMENTADO"]
-    PgAdapter["Adaptador de persistência<br/>PLANEJADO"]
-    Postgres[("PostgreSQL<br/>destino escolhido · ainda não conectado")]
+    PgAdapter["PostgresBookCatalogReader<br/>JDBC · INCLUÍDO NA ETAPA 03"]
+    Postgres[("PostgreSQL<br/>perfil postgres + migração Flyway<br/>servidor real ainda não validado")]
 
     Angular -.->|"futura chamada HTTP / JSON"| Bff
     Bff -.->|"futura chamada RestClient"| RestApi
     RestApi -.->|"futura delegação"| UseCase
     UseCase -->|"consulta"| ReadPort
     ReadPort -->|"retorna itens do domínio"| DomainModel
-    ReadPort -.->|"implementação futura"| PgAdapter
-    PgAdapter -.-> Postgres
+    ReadPort -->|"implementada por"| PgAdapter
+    PgAdapter -.->|"conexão requer configuração local"| Postgres
   end
 
   subgraph Legacy["SISTEMA ORIGINAL · REFERÊNCIA HISTÓRICA · NÃO INTEGRADO"]
