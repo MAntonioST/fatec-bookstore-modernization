@@ -2,7 +2,7 @@
 
 Modernização incremental do projeto educacional **FatecBookstore-Website**, desenvolvido no curso de Análise e Desenvolvimento de Sistemas da FATEC Mogi das Cruzes. Este repositório distingue o trabalho original, o que já foi implementado na modernização e o que continua planejado.
 
-> **Estado resumido:** catálogo com domínio, aplicação de consulta e adaptador JDBC/Flyway; a etapa 04 acrescenta o endpoint HTTP `GET /api/v1/catalog`, DTOs e teste de integração. O teste desta etapa ainda precisa ser executado no clone local antes do merge. A API ainda não está integrada ao BFF; Angular continua planejado.
+> **Estado resumido:** catálogo, persistência e endpoint HTTP `GET /api/v1/catalog` integrados; os 18 testes da etapa 04 passaram localmente. A etapa 05 inclui o BFF com `RestClient` e `GET /bff/v1/catalog`; validação local do incremento pendente. Angular continua planejado.
 
 ## Como ler este repositório
 
@@ -26,12 +26,12 @@ Modernização incremental do projeto educacional **FatecBookstore-Website**, de
 
 ## Arquitetura
 
-O diagrama separa o legado, o código já implementado e as integrações ainda planejadas. A etapa 04 inclui o código do endpoint e seu teste, mas a ligação REST ainda aparece como pendente de validação local até os testes passarem.
+O diagrama separa o legado, o que já foi validado e o incremento BFF ainda aguardando os testes locais.
 
 ![Diagrama da evolução da arquitetura](docs/architecture.svg)
 
 - Fonte editável: [`docs/architecture.mmd`](docs/architecture.mmd).
-- O BFF existe como módulo, mas ainda não chama a API.
+- O incremento desta etapa acrescenta a chamada síncrona do BFF à API via `RestClient`; validar a suíte local antes do merge.
 - PostgreSQL é o destino implementado via JDBC/Flyway; a conexão com instância real ainda não foi validada.
 
 ### Contrato HTTP incluído nesta etapa
@@ -44,7 +44,18 @@ O diagrama separa o legado, o código já implementado e as integrações ainda 
 | Resposta | JSON com `items`, `page`, `pageSize` e `totalElements`; cada livro traz campos explícitos, disponibilidade e categorias |
 | Erros de entrada | HTTP 400 com `ProblemDetail` para parâmetros inválidos |
 
-A etapa não inclui OpenAPI/Swagger, autenticação, escrita de catálogo, integração do BFF nem frontend.
+A etapa não inclui OpenAPI/Swagger, autenticação, escrita de catálogo nem frontend.
+
+### Contrato BFF incluído nesta etapa
+
+| Item | Contrato |
+|---|---|
+| Rota pública | `GET /bff/v1/catalog` |
+| API chamada | `GET /api/v1/catalog` em `BOOKSTORE_API_BASE_URL` (padrão local `http://localhost:8081`) |
+| Filtros e página | Repassa `search`, `category`, `page` e `size` sem regras de negócio duplicadas |
+| Falhas upstream | Propaga status 4xx com detalhe seguro; falha de rede/5xx resulta em HTTP 502 |
+
+O cliente de produção é `RestClient`, síncrono e não reativo. Os testes usam `MockRestServiceServer` e MockMvc standalone; não há chamada à API real durante os testes.
 
 ### Diretrizes arquiteturais
 
@@ -64,12 +75,12 @@ A etapa não inclui OpenAPI/Swagger, autenticação, escrita de catálogo, integ
 | Catálogo — domínio | Implementado | `BookCatalogItem`, modelo imutável com validações e disponibilidade. |
 | Catálogo — aplicação | Implementado | Critérios, paginação, `ListBookCatalog` e porta `BookCatalogReader`. |
 | Catálogo — persistência | Implementado; teste local reportado | Adaptador `PostgresBookCatalogReader`, migração Flyway, perfil `postgres` e testes H2. Etapa 03 passou localmente com 17 testes; PostgreSQL real ainda não validado. |
-| Catálogo — API HTTP | Código incluído na etapa 04; validação pendente | Controller, DTOs, `GET /api/v1/catalog`, validação dos parâmetros e teste com servidor HTTP real em porta aleatória sobre H2. |
-| BFF → API | Pendente | BFF ainda não chama a API; `RestClient` é a opção prevista. |
+| Catálogo — API HTTP | Integrado e validado localmente | Controller, DTOs, `GET /api/v1/catalog` e teste HTTP. Os 18 testes passaram após a correção da configuração explícita do caso de uso. |
+| BFF → API | Código incluído na etapa 05; validação pendente | `RestClient` síncrono, porta de aplicação e adaptador de saída; testes de contrato do adaptador e endpoint BFF incluídos. |
 | Angular | Pendente | Angular 22 é a direção planejada; aplicação ainda não integrada. |
 | Compra | Pendente | Carrinho, checkout e pagamento ainda não implementados; pagamento futuro será simulado. |
 
-O resultado de **17 testes aprovados** é o da execução local reportada pelo mantenedor após corrigir a etapa 03; não equivale a teste PostgreSQL real. A etapa 04 ainda não foi validada neste repositório/ambiente: execute os testes após aplicar o pacote.
+A etapa 03 passou localmente com 17 testes; depois da etapa 04, o mantenedor reportou 18 testes aprovados. Isso não equivale a validar uma instância PostgreSQL real. A etapa 05 aguarda execução local da suíte.
 
 ## Tecnologias
 
@@ -79,7 +90,7 @@ O resultado de **17 testes aprovados** é o da execução local reportada pelo m
 | Backend | Spring Boot 4.2.0 | Evoluir API e integrar BFF |
 | Persistência | JDBC, PostgreSQL runtime, Flyway; testes com H2 | Validar migração/conexão em PostgreSQL real |
 | Frontend | Ausente | Angular 22 / TypeScript |
-| Testes | Domínio, aplicação, persistência H2 e contexto; etapa 04 adiciona teste HTTP | Validar execução da etapa 04 e, depois, a integração real PostgreSQL |
+| Testes | Domínio, aplicação, persistência H2, contexto e endpoint HTTP | Validar o incremento BFF; PostgreSQL real segue pendente |
 
 ## Estrutura relevante
 
@@ -100,15 +111,14 @@ Com JDK 25 e Maven:
 mvn -pl backend/bookstore-api -am test
 ```
 
-A etapa 03 passou com 17 testes na execução local informada. A etapa 04 deve acrescentar um teste HTTP do endpoint; o comando acima não valida uma instância PostgreSQL real, integração BFF nem frontend.
+A etapa 04 passou localmente com 18 testes. Para verificar a integração do BFF, execute também `mvn -pl backend/bookstore-bff -am test`; testes H2 não validam uma instância PostgreSQL real.
 
 ## Próximos incrementos
 
-1. Validar a etapa 04 localmente e atualizar o estado desta documentação após o resultado.
+1. Validar localmente a etapa 05 e atualizar o estado após o resultado.
 2. Validar migração e consultas em uma instância PostgreSQL real, sem versionar credenciais.
-3. Integrar o BFF à API com `RestClient`.
-4. Criar o frontend Angular e testar o fluxo vertical do catálogo.
-5. Evoluir para carrinho e checkout simulados, com testes de invariantes e segurança.
+3. Criar o frontend Angular e testar o fluxo vertical do catálogo via BFF.
+4. Evoluir para carrinho e checkout simulados, com testes de invariantes e segurança.
 
 Cada avanço atualiza README e diagrama, distinguindo código incluído, validado e ainda planejado.
 

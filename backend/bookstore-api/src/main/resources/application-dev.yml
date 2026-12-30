@@ -2,7 +2,7 @@ spring:
   datasource:
     url: ${BOOKSTORE_DATABASE_URL:jdbc:postgresql://localhost:5432/bookstore}
     username: ${BOOKSTORE_DATABASE_USERNAME:bookstore}
-    password: ${BOOKSTORE_DATABASE_PASSWORD:}
+    password: ${BOOKSTORE_DATABASE_PASSWORD}
     driver-class-name: org.postgresql.Driver
   flyway:
     enabled: true
