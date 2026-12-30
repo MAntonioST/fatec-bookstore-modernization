@@ -1,2 +1,5 @@
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body { margin: 0; background: #fff; }
+button, input, select { font: inherit; }
+::selection { color: #153d31; background: #dce9dc; }
